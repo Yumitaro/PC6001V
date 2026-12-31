@@ -276,7 +276,10 @@ bool cD88::Seek( int trackno, int sectno )
 	ReadSector88();
 	
 	// 目的のセクタを頭出し
-	if( sectno > 1 ){
+	// (要求されたセクタ番号に到達するまで先頭からセクタ情報を読進む。
+	//  以前は1セクタしか進めておらず、どこでもLOADでセクタ番号を
+	//  正しく復元できなかった)
+	while( sectno > 1 && secinfo.secno < sectno && secinfo.secno < secinfo.sec_nr ){
 		fs.seekg( (long)secinfo.size, std::ios_base::cur );
 		ReadSector88();
 	}

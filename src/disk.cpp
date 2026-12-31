@@ -1957,6 +1957,9 @@ bool DSK60::DokoSave( cIni* Ini )
 	Ini->SetVal( "P66DISK", "mdisk_DP_DAC",		"", mdisk.DP_DAC );
 	Ini->SetVal( "P66DISK", "mdisk_DP_RFD",		"", mdisk.DP_RFD );
 	Ini->SetVal( "P66DISK", "mdisk_DP_DAV",		"", mdisk.DP_DAV );
+	Ini->SetVal( "P66DISK", "mdisk_Fast",		"", mdisk.Fast     );
+	Ini->SetVal( "P66DISK", "mdisk_FastStat",	"", mdisk.FastStat );
+	Ini->SetVal( "P60DISK", "mdisk_Type",		"", (int)mdisk.Type );
 	Ini->SetVal( "P60DISK", "mdisk_command",	"", mdisk.command );
 	Ini->SetVal( "P60DISK", "mdisk_step",		"", mdisk.step );
 	Ini->SetVal( "P60DISK", "mdisk_blk",		"", mdisk.blk );
@@ -2004,6 +2007,7 @@ bool DSK66::DokoSave( cIni* Ini )
 	Ini->SetVal( "P66DISK", "CmdOut_Index",	"", CmdOut.Index );
 	
 	// FDC
+	Ini->SetVal( "P66DISK", "fdc_command",	"", "0x%02X", fdc.command );
 	for( int i = 0; i < 4; i++ ){
 		Ini->SetVal( "P66DISK", Stringf( "fdc_SeekSta_%d", i ), "", (int)fdc.SeekSta[i] );
 		Ini->SetVal( "P66DISK", Stringf( "fdc_NCN_%d",     i ), "", "0x%02X", fdc.NCN[i] );
@@ -2097,6 +2101,12 @@ bool DSK60::DokoLoad( cIni* Ini )
 	Ini->GetVal( "P66DISK", "mdisk_DP_DAC",		mdisk.DP_DAC );
 	Ini->GetVal( "P66DISK", "mdisk_DP_RFD",		mdisk.DP_RFD );
 	Ini->GetVal( "P66DISK", "mdisk_DP_DAV",		mdisk.DP_DAV );
+	// 列挙型はGetVal()に渡せないため一時変数を介す
+	int type = mdisk.Type;
+	Ini->GetVal( "P60DISK", "mdisk_Type",			type );
+	mdisk.Type = (FddType)type;
+	Ini->GetVal( "P66DISK", "mdisk_Fast",			mdisk.Fast     );
+	Ini->GetVal( "P66DISK", "mdisk_FastStat",		mdisk.FastStat );
 	Ini->GetVal( "P60DISK", "mdisk_command",	mdisk.command );
 	Ini->GetVal( "P60DISK", "mdisk_step",		mdisk.step );
 	Ini->GetVal( "P60DISK", "mdisk_blk",		mdisk.blk );
@@ -2109,7 +2119,7 @@ bool DSK60::DokoLoad( cIni* Ini )
 	Ini->GetVal( "P60DISK", "mdisk_size",		mdisk.size );
 	Ini->GetVal( "P60DISK", "mdisk_retdat",		mdisk.retdat );
 	Ini->GetVal( "P60DISK", "mdisk_busy",		mdisk.busy );
-	Ini->GetVal( "P66DISK", "fdc_Intr",			mdisk.error );
+	Ini->GetVal( "P66DISK", "mdisk_error",		mdisk.error );
 	Ini->GetVal( "P60DISK", "io_D1H",			io_D1H );
 	
 	for( int i = 0; i < 4096; i += 64 ){
@@ -2147,10 +2157,14 @@ bool DSK66::DokoLoad( cIni* Ini )
 	Ini->GetVal( "P66DISK", "CmdOut_Index",	CmdOut.Index );
 	
 	// FDC
+	Ini->GetVal( "P66DISK", "fdc_command",	fdc.command );
 	for( int i = 0; i < 4; i++ ){
-		Ini->GetVal( "P66DISK", Stringf( "fdc_NCN_%d", i ),	fdc.NCN[i] );
-		Ini->GetVal( "P66DISK", Stringf( "fdc_PCN_%d", i ),	fdc.PCN[i] );
-		Ini->GetVal( "P66DISK", Stringf( "fdc_SeekSta%d", i ),	(int&)fdc.SeekSta[i] );	// このキャスト危険？
+		int seeksta = fdc.SeekSta[i];
+		Ini->GetVal( "P66DISK", Stringf( "fdc_NCN_%d", i ),		fdc.NCN[i] );
+		Ini->GetVal( "P66DISK", Stringf( "fdc_PCN_%d", i ),		fdc.PCN[i] );
+		// エントリ名はDokoSave側と一致させる(fdc_SeekSta_%d)
+		Ini->GetVal( "P66DISK", Stringf( "fdc_SeekSta_%d", i ),	seeksta );
+		fdc.SeekSta[i] = (FdcSeek)seeksta;
 	}
 	Ini->GetVal( "P66DISK", "fdc_SRT",		fdc.SRT );
 	Ini->GetVal( "P66DISK", "fdc_HUT",		fdc.HUT );
