@@ -97,6 +97,7 @@ struct DISK60 {
 		DP_DAC( false ), DP_RFD( false ), DP_DAV( false ),
 		command( IDLE ), step( 0 ),
 		blk( 0 ), drv( 0 ), trk( 0 ), sct( 0 ),
+		rsize( 0 ), wsize( 0 ), ridx( 0 ),
 		size( 0 ), Fast( false ), FastStat( false ),
 		retdat( 0xff ), busy( 0 ), error( false ) {}
 };
