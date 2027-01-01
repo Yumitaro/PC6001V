@@ -1429,8 +1429,10 @@ bool EL6::DokoDemoSave( const P6VPATH& path )
 			ini.SetEntry( "KEY", Stringf( "AKBuf_%02X", nn ), "", strva.c_str() );
 		}
 		
-		for( size_t jno = 0; jno < 2; jno++ ){
-			strva = joy->GetID( jno ) == -1 ? "" : OSD_GetJoyName( joy->GetID( jno ) );
+		for( int jno = 0; jno < 2; jno++ ){
+			// GetID()の返値は1起点(未接続は0以下)、OSD_GetJoyName()の引数は0起点
+			int jindex = joy->GetID( jno );
+			strva = jindex > 0 ? OSD_GetJoyName( jindex - 1 ) : "";
 			ini.SetEntry( "JOYSTICK", Stringf( "JoyName_%d", jno ), "", strva.c_str() );
 		}
 		
@@ -1514,9 +1516,18 @@ bool EL6::DokoDemoLoad( const P6VPATH& path )
 		}
 		
 		for( int jno = 0; jno < 2; jno++ ){
-			// ジョイスティックをいったん接続解除
+			// 保存されたジョイスティック名を取得(エントリ無し/空文字は前の値が残らないよう初期化)
+			strva = "";
+			bool found = ini.GetEntry( "JOYSTICK", Stringf( "JoyName_%d", jno ), strva );
+			
+			// 名前が保存されていない(="なし")場合は自動接続しない状態で接続解除
+			if( !found || strva.empty() ){
+				joy->Connect( jno, 0 );
+				continue;
+			}
+			
+			// 名前に一致するジョイスティックを接続(見つからなければ再接続待ち)
 			joy->Connect( jno, -1 );
-			ini.GetEntry( "JOYSTICK", Stringf( "JoyName_%d", jno ), strva );
 			for( int index = 0; index < OSD_GetJoyNum(); index++ ){
 				if ( OSD_GetJoyName( index ) == strva ){
 					joy->Connect( jno, index + 1 );
